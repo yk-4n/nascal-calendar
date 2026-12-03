@@ -50,6 +50,16 @@
     tr.weekend td:first-child, tr.weekend td:nth-child(2) { font-weight:700; }
     .include { width:20px; height:20px; accent-color:#111113; }
     .status, .image-status { min-height:22px; margin-top:12px; color:var(--ink); font-size:13px; font-weight:600; }
+    .source-thumbs { display:flex; gap:10px; margin-top:12px; }
+    .source-thumbs img { width:64px; height:88px; object-fit:cover; object-position:top; border:1px solid #e4e4e7; border-radius:14px; cursor:zoom-in; background:#fff; }
+    .modal { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; }
+    .modal[hidden] { display:none; }
+    .modal-backdrop { position:absolute; inset:0; background:#00000088; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+    .modal-card { position:relative; margin:0; width:min(94vw, 560px); max-height:92vh; background:#fff; border-radius:24px; padding:14px; box-shadow:0 30px 80px #00000040; display:flex; flex-direction:column; gap:10px; }
+    .modal-card img { width:100%; max-height:calc(92vh - 100px); min-height:0; object-fit:contain; border-radius:14px; background:#fafafa; }
+    .modal-bar { display:flex; align-items:center; gap:8px; }
+    .modal-bar span { margin:0 auto; font-size:13px; font-weight:650; color:#636366; }
+    .modal-bar button { padding:8px 14px; }
     tr.low-confidence { background:#fff7d1; }
     tr.low-confidence select { border-color:#d99a06; background:#fffbe8; box-shadow:0 0 0 2px #d99a0622; }
     .confidence-badge { display:inline-block; margin-top:5px; padding:2px 7px; border-radius:999px; background:#ffe58a; color:#7a5200; font-size:11px; font-weight:800; line-height:1.4; white-space:nowrap; }
@@ -77,6 +87,7 @@
   <section>
     <h2>画像</h2>
     <label>画像を2枚選択<input id="shiftImages" type="file" accept="image/*" multiple></label>
+    <div id="sourceThumbs" class="source-thumbs"></div>
     <div class="read-actions">
       <button id="readFirstColumnButton" class="read-column-button" type="button">1列目を読み取る</button>
       <button id="readSecondColumnButton" class="read-column-button" type="button">2列目を読み取る</button>
@@ -124,6 +135,19 @@
 
 </main>
 
+<div id="imageModal" class="modal" hidden>
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <figure class="modal-card">
+    <img id="modalImage" alt="インポート元画像">
+    <figcaption class="modal-bar">
+      <button id="modalPrev" type="button" aria-label="前の画像">‹</button>
+      <span id="modalLabel"></span>
+      <button id="modalNext" type="button" aria-label="次の画像">›</button>
+      <button id="modalClose" type="button">閉じる</button>
+    </figcaption>
+  </figure>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
 <script>
 (() => {
@@ -132,6 +156,33 @@
   const kinds = ['日勤', '夜勤', '明け', '休み', '未設定'];
   const kindSlug = { '日勤': 'day', '夜勤': 'night', '明け': 'after-night', '休み': 'off' };
   let selectedColumn = 2;
+  let sourceImageURLs = [];
+  let modalIndex = 0;
+
+  function openImageModal(index) {
+    if (!sourceImageURLs.length) return;
+    modalIndex = (index + sourceImageURLs.length) % sourceImageURLs.length;
+    $('modalImage').src = sourceImageURLs[modalIndex];
+    $('modalLabel').textContent = `${modalIndex + 1} / ${sourceImageURLs.length}`;
+    $('imageModal').hidden = false;
+  }
+  function closeImageModal() { $('imageModal').hidden = true; }
+
+  function updateSourceThumbs() {
+    const files = Array.from($('shiftImages').files);
+    sourceImageURLs.forEach(url => URL.revokeObjectURL(url));
+    sourceImageURLs = files.map(file => URL.createObjectURL(file));
+    const box = $('sourceThumbs');
+    box.replaceChildren();
+    sourceImageURLs.forEach((url, index) => {
+      const thumb = document.createElement('img');
+      thumb.src = url;
+      thumb.alt = `元画像${index + 1}`;
+      thumb.title = 'タップで拡大';
+      thumb.addEventListener('click', () => openImageModal(index));
+      box.append(thumb);
+    });
+  }
   let entries = Array.from({ length: 31 }, (_, index) => ({ day: index + 1, kind: '未設定', include: false }));
 
   const $ = id => document.getElementById(id);
@@ -205,6 +256,8 @@
         preview.className = 'shift-crop';
         preview.src = entry.preview;
         preview.alt = `${entry.day}日の元画像（${selectedColumn}列目）`;
+        preview.style.cursor = 'zoom-in';
+        preview.addEventListener('click', () => openImageModal(entry.sourceIndex || 0));
         previewCell.append(preview);
       } else {
         const empty = document.createElement('span');
@@ -841,6 +894,12 @@
     $('status').textContent = `${selected.length}件のICSファイルを書き出しました。`;
   }
 
+  $('shiftImages').addEventListener('change', updateSourceThumbs);
+  $('modalClose').addEventListener('click', closeImageModal);
+  $('modalBackdrop').addEventListener('click', closeImageModal);
+  $('modalPrev').addEventListener('click', () => openImageModal(modalIndex - 1));
+  $('modalNext').addEventListener('click', () => openImageModal(modalIndex + 1));
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeImageModal(); });
   $('year').addEventListener('change', resizeEntries);
   monthSelect.addEventListener('change', resizeEntries);
   $('readFirstColumnButton').addEventListener('click', () => readImages(1));
