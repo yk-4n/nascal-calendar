@@ -135,14 +135,17 @@
   let entries = Array.from({ length: 31 }, (_, index) => ({ day: index + 1, kind: '未設定', include: false }));
 
   const $ = id => document.getElementById(id);
+  // v4: start from the current year (the month select does the same for month)
   const monthSelect = $('month');
   for (let month = 1; month <= 12; month++) {
     const option = document.createElement('option');
     option.value = String(month);
     option.textContent = `${month}月`;
-    option.selected = month === 8;
+    option.selected = month === new Date().getMonth() + 1;
     monthSelect.append(option);
   }
+
+  $('year').value = String(new Date().getFullYear());
 
   function numberOfDays() {
     return new Date(Number($('year').value), Number(monthSelect.value), 0).getDate();
@@ -372,7 +375,7 @@
     context.drawImage(image, 0, 0);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     const xStart = Math.floor(canvas.width * (column === 1 ? 0.175 : 0.325));
-    const xEnd = Math.floor(canvas.width * (column === 1 ? 0.31 : 0.465));
+    const xEnd = Math.floor(canvas.width * (column === 1 ? 0.29 : 0.445)); // v4: exclude the red dot at the top-right corner of each cell - it was detected as a separate '休み' row and shifted every row
     const rows = [];
     let band = null;
     let emptyLines = 0;
@@ -394,13 +397,24 @@
         emptyLines++;
         if (emptyLines > Math.max(5, Math.round(canvas.height * 0.0025))) {
           const height = band.end - band.start + 1;
-          if (height > canvas.height * 0.006 && height < canvas.height * 0.035) rows.push(band);
+          if (height > canvas.height * 0.0095 && height < canvas.height * 0.035) rows.push(band);
           band = null;
           emptyLines = 0;
         }
       }
     }
-    if (band) rows.push(band);
+    if (band) {
+      const height = band.end - band.start + 1;
+      if (height > canvas.height * 0.0095 && height < canvas.height * 0.035) rows.push(band);
+    }
+    // v4: merge bands separated by only a few px (e.g. a marker remnant + its text)
+    for (let i = rows.length - 2; i >= 0; i--) {
+      if (rows[i + 1].start - rows[i].end < canvas.height * 0.008) {
+        rows[i].end = rows[i + 1].end;
+        Object.keys(rows[i].counts).forEach(kind => { rows[i].counts[kind] += rows[i + 1].counts[kind]; });
+        rows.splice(i + 1, 1);
+      }
+    }
     const normalized = normalizeTableRows(rows, canvas.height);
     const tableRows = normalized.rows;
     const rowPitch = normalized.rowPitch;
@@ -793,7 +807,7 @@
   $('noneButton').addEventListener('click', () => { entries.forEach(e => e.include = false); render(); });
   $('resetButton').addEventListener('click', () => {
     if (!confirm('年月・勤務時間・勤務表を初期状態へ戻しますか？')) return;
-    $('year').value = '2026'; monthSelect.value = '8';
+    $('year').value = String(new Date().getFullYear()); monthSelect.value = String(new Date().getMonth() + 1);
     $('dayStart').value = '08:30'; $('dayEnd').value = '17:30';
     $('nightStart').value = '16:30'; $('nightEnd').value = '09:00';
     selectedColumn = 2;
