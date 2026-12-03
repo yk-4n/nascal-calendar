@@ -50,6 +50,28 @@
     tr.weekend td:first-child, tr.weekend td:nth-child(2) { font-weight:700; }
     .include { width:20px; height:20px; accent-color:#111113; }
     .status, .image-status { min-height:22px; margin-top:12px; color:var(--ink); font-size:13px; font-weight:600; }
+    /* Neural OCR loading overlay */
+    .neural-overlay { position:fixed; inset:0; z-index:80; overflow:hidden; background:radial-gradient(circle at 15% 10%, #164e6333 0, transparent 45%), radial-gradient(circle at 85% 85%, #6d28d933 0, transparent 45%), #05060aF5; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; }
+    .neural-overlay[hidden] { display:none; }
+    #neuralCanvas { position:absolute; inset:0; width:100%; height:100%; }
+    .neural-panel { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:14px; padding:24px; width:min(92vw, 380px); }
+    .neural-title { color:#fff; font-size:13px; font-weight:800; letter-spacing:.42em; text-indent:.42em; text-shadow:0 0 18px #22d3ee, 0 0 42px #818cf8; }
+    .neural-title small { display:block; text-align:center; margin-top:6px; color:#a5f3fc; font-size:10px; letter-spacing:.28em; text-indent:.28em; opacity:.85; }
+    .neural-scan { position:relative; width:168px; height:210px; border-radius:18px; overflow:hidden; border:1px solid #22d3ee88; box-shadow:0 0 0 1px #22d3ee22, 0 0 34px #22d3ee44, inset 0 0 24px #0ea5e922; background:#0b1220; }
+    .neural-scan img { width:100%; height:100%; object-fit:cover; object-position:top; opacity:.92; }
+    .neural-grid { position:absolute; inset:0; background-image:linear-gradient(#22d3ee2e 1px, transparent 1px), linear-gradient(90deg, #22d3ee2e 1px, transparent 1px); background-size:22px 22px; }
+    .neural-scanline { position:absolute; left:0; right:0; height:54px; top:-60px; background:linear-gradient(to bottom, transparent, #22d3ee59 55%, #a5f3fcdd); filter:blur(.4px); animation:neuralScan 1.7s cubic-bezier(.45,0,.55,1) infinite; }
+    @keyframes neuralScan { 0% { top:-60px; } 55% { top:100%; } 100% { top:-60px; } }
+    .neural-corner { position:absolute; width:18px; height:18px; border-color:#a5f3fc; border-style:solid; }
+    .neural-corner.tl { top:6px; left:6px; border-width:2px 0 0 2px; } .neural-corner.tr { top:6px; right:6px; border-width:2px 2px 0 0; }
+    .neural-corner.bl { bottom:6px; left:6px; border-width:0 0 2px 2px; } .neural-corner.br { bottom:6px; right:6px; border-width:0 2px 2px 0; }
+    .neural-status { color:#e0f2fe; font-size:13px; font-weight:650; letter-spacing:.06em; min-height:18px; text-align:center; text-shadow:0 0 12px #38bdf8; }
+    .neural-bar { width:100%; height:6px; border-radius:999px; background:#ffffff1f; overflow:hidden; box-shadow:inset 0 0 0 1px #ffffff14; }
+    .neural-bar div { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#22d3ee,#818cf8,#e879f9); box-shadow:0 0 16px #22d3ee; transition:width .25s ease; }
+    .neural-percent { color:#fff; font-size:30px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; text-shadow:0 0 22px #818cf8; }
+    .neural-nodes { color:#94a3b8; font-size:10px; letter-spacing:.22em; animation:neuralBlink 1.2s steps(2) infinite; }
+    @keyframes neuralBlink { 50% { opacity:.35; } }
+    @media (prefers-reduced-motion: reduce) { .neural-scanline, .neural-nodes { animation:none; } }
     .source-thumbs { display:flex; gap:10px; margin-top:12px; }
     .source-thumbs img { width:64px; height:88px; object-fit:cover; object-position:top; border:1px solid #e4e4e7; border-radius:14px; cursor:zoom-in; background:#fff; }
     .modal { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; }
@@ -135,6 +157,23 @@
 
 </main>
 
+<div id="neuralOverlay" class="neural-overlay" hidden>
+  <canvas id="neuralCanvas"></canvas>
+  <div class="neural-panel">
+    <div class="neural-title">NEURAL OCR<small>DEEP LEARNING ENGINE</small></div>
+    <div class="neural-scan">
+      <img id="neuralScanImage" alt="">
+      <div class="neural-grid"></div>
+      <div class="neural-scanline"></div>
+      <span class="neural-corner tl"></span><span class="neural-corner tr"></span><span class="neural-corner bl"></span><span class="neural-corner br"></span>
+    </div>
+    <div id="neuralStatus" class="neural-status">初期化中…</div>
+    <div class="neural-bar"><div id="neuralBarFill"></div></div>
+    <div id="neuralPercent" class="neural-percent">0%</div>
+    <div class="neural-nodes">SYNAPSE LINK · ACTIVE</div>
+  </div>
+</div>
+
 <div id="imageModal" class="modal" hidden>
   <div class="modal-backdrop" id="modalBackdrop"></div>
   <figure class="modal-card">
@@ -158,6 +197,88 @@
   let selectedColumn = 2;
   let sourceImageURLs = [];
   let modalIndex = 0;
+
+  // --- Neural OCR overlay (pure theatre, driven by the real OCR progress) ---
+  let neuralRAF = 0;
+  let neuralPulses = [];
+  let neuralNodes = [];
+  let neuralOcrIndex = 0;
+  let neuralOcrCount = 2;
+
+  function neuralSetup() {
+    const canvas = $('neuralCanvas');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(innerWidth * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    const layers = [4, 7, 9, 7, 4];
+    neuralNodes = layers.map((count, layer) => Array.from({ length: count }, (_, i) => ({
+      x: (0.08 + 0.84 * (layer / (layers.length - 1))) * canvas.width,
+      y: (0.5 + (i - (count - 1) / 2) * 0.11) * canvas.height + (Math.random() - 0.5) * 14 * dpr,
+      r: (layer === 2 ? 3.4 : 2.4) * dpr,
+      phase: Math.random() * Math.PI * 2
+    })));
+    neuralPulses = Array.from({ length: 26 }, () => neuralNewPulse());
+  }
+  function neuralNewPulse() {
+    const layer = Math.floor(Math.random() * (neuralNodes.length - 1));
+    return { layer, from: Math.floor(Math.random() * (neuralNodes[layer]?.length || 1)), to: Math.floor(Math.random() * (neuralNodes[layer + 1]?.length || 1)), t: Math.random() * 0.4, speed: 0.006 + Math.random() * 0.014 };
+  }
+  function neuralDraw(time) {
+    const canvas = $('neuralCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 1;
+    for (let l = 0; l < neuralNodes.length - 1; l++) {
+      neuralNodes[l].forEach(a => neuralNodes[l + 1].forEach(b => {
+        ctx.strokeStyle = 'rgba(56,189,248,0.07)';
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }));
+    }
+    neuralPulses = neuralPulses.map(pulse => {
+      const a = neuralNodes[pulse.layer]?.[pulse.from];
+      const b = neuralNodes[pulse.layer + 1]?.[pulse.to];
+      if (!a || !b) return neuralNewPulse();
+      pulse.t += pulse.speed;
+      if (pulse.t >= 1) return neuralNewPulse();
+      const x = a.x + (b.x - a.x) * pulse.t;
+      const y = a.y + (b.y - a.y) * pulse.t;
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, 12);
+      grad.addColorStop(0, 'rgba(165,243,252,0.95)');
+      grad.addColorStop(0.35, 'rgba(34,211,238,0.55)');
+      grad.addColorStop(1, 'rgba(34,211,238,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+      return pulse;
+    });
+    neuralNodes.flat().forEach(node => {
+      const glow = 0.65 + 0.35 * Math.sin(time / 480 + node.phase);
+      ctx.fillStyle = `rgba(165,243,252,${0.75 * glow})`;
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 14 * glow;
+      ctx.beginPath(); ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+    neuralRAF = requestAnimationFrame(neuralDraw);
+  }
+  function setNeuralProgress(percent, status) {
+    const pct = Math.max(0, Math.min(100, Math.round(percent)));
+    $('neuralBarFill').style.width = `${pct}%`;
+    $('neuralPercent').textContent = `${pct}%`;
+    if (status) $('neuralStatus').textContent = status;
+  }
+  function showNeural() {
+    if (sourceImageURLs[0]) $('neuralScanImage').src = sourceImageURLs[0];
+    else $('neuralScanImage').removeAttribute('src');
+    $('neuralOverlay').hidden = false;
+    setNeuralProgress(2, 'ニューラルネットワークを初期化中…');
+    neuralSetup();
+    cancelAnimationFrame(neuralRAF);
+    neuralRAF = requestAnimationFrame(neuralDraw);
+  }
+  function hideNeural() {
+    $('neuralOverlay').hidden = true;
+    cancelAnimationFrame(neuralRAF);
+  }
 
   function openImageModal(index) {
     if (!sourceImageURLs.length) return;
@@ -631,13 +752,18 @@
       langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
       workerBlobURL: false,
       logger: message => {
-        if (message.status === 'recognizing text') $('imageStatus').textContent = `読み取り中… ${Math.round(message.progress * 100)}%`;
+        if (message.status === 'recognizing text') {
+          const overall = 8 + ((neuralOcrIndex + message.progress) / Math.max(1, neuralOcrCount)) * 86;
+          setNeuralProgress(overall, neuralOcrIndex === 0 ? '画像をディープラーニングで解析中…' : '2枚目をディープラーニングで解析中…');
+        }
       }
     });
     try {
       await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789' });
       const wordsList = [];
+      neuralOcrCount = images.length;
       for (let index = 0; index < images.length; index++) {
+        neuralOcrIndex = index;
         const { canvas: ocrCanvas, scale } = makeDateOcrCanvas(images[index]);
         const result = await worker.recognize(ocrCanvas, {}, { text: false, tsv: true });
         const words = parseTSVWords(result.data.tsv, images[index].naturalWidth, images[index].naturalHeight, scale);
@@ -706,14 +832,18 @@
       $('imageStatus').textContent = `画像を2枚選択してください（現在${files.length}枚）。`;
       return;
     }
-    $('imageStatus').textContent = `読み取り中…`;
+    $('imageStatus').textContent = '';
+    showNeural();
     try {
+      await new Promise(resolve => setTimeout(resolve, 60));
+      setNeuralProgress(5, '画像をスキャン中…');
       const images = await Promise.all(files.map(loadImage));
       const sequences = images.map(image => extractShiftSequence(image, column));
       if (sequences.some(sequence => sequence.rows.length === 0)) {
         throw new Error(`勤務行を検出できない画像があります（画像1: ${sequences[0].rows.length}件、画像2: ${sequences[1].rows.length}件）。`);
       }
       await recognizeDates(images, sequences);
+      setNeuralProgress(97, '結果を照合中…');
       const days = numberOfDays();
       const selected = placeImagesByDate(sequences, days);
       if (!selected) throw new Error('画像の日付位置を判断できませんでした。');
@@ -749,11 +879,15 @@
       const lowCount = entries.filter(e => e.lowConfidence && e.kind !== '未設定').length;
       const lowWarning = lowCount ? `黄色の「要確認」が${lowCount}件あります。` : '';
       $('imageStatus').textContent = [warning, conflict, lowWarning].filter(Boolean).join(' ');
+      setNeuralProgress(100, '解析完了');
+      await new Promise(resolve => setTimeout(resolve, 450));
     } catch (error) {
       console.error(error);
       $('imageStatus').textContent = error?.message === 'Load failed' || error?.message === 'Load Failed'
         ? '日付OCRを読み込めませんでした。インターネット接続を確認し、Safariでページを再読み込みしてください。'
         : (error?.message || '画像の読み取りに失敗しました。');
+    } finally {
+      hideNeural();
     }
   }
 
