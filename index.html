@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff1f7">
+  <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ナスカレ取込">
@@ -11,91 +11,72 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>ナスカレ勤務カレンダー</title>
   <style>
-    :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; --pink:#ed4d91; --pink-deep:#c93676; --pink-soft:#ff8fbd; --panel:#fffffff2; --line:#efc9da; --text:#482538; --muted:#876777; }
+    :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; --ink:#111113; --muted:#8e8e93; --line:#11111314; --accent:#111113; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 8% 3%, #ffc3dcaa 0, transparent 30%), radial-gradient(circle at 94% 18%, #ffd8e8cc 0, transparent 32%), linear-gradient(145deg, #fff9fc, #fff0f6 55%, #fff8fb); color: var(--text); }
-    body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.38; background-image:linear-gradient(#eeb7ce55 1px,transparent 1px),linear-gradient(90deg,#eeb7ce55 1px,transparent 1px); background-size:64px 64px; mask-image:linear-gradient(to bottom,#000,transparent 68%); }
-    main { position:relative; width:min(960px, calc(100% - 32px)); margin:40px auto 72px; }
-    header, section { background:linear-gradient(145deg,#fffffff7,#fff8fbe8); border:1px solid var(--line); border-radius:24px; padding:26px; margin-bottom:18px; box-shadow:0 18px 55px #bd47731c, inset 0 1px #fff; backdrop-filter:blur(18px); }
-    header { padding:48px 34px; overflow:hidden; position:relative; }
-    header::after { content:""; position:absolute; width:280px; height:280px; right:-80px; top:-125px; border-radius:50%; background:#ff9fc8; filter:blur(55px); opacity:.42; }
-    .eyebrow { color:var(--pink-deep); text-transform:uppercase; letter-spacing:.16em; font-size:12px; font-weight:800; }
-    h1 { position:relative; z-index:1; margin:8px 0 10px; font-size:clamp(32px,6vw,54px); letter-spacing:-.045em; line-height:1.05; }
-    h1 span { background:linear-gradient(90deg,#b72f69 10%,#ed4d91 60%,#ff85b7); -webkit-background-clip:text; background-clip:text; color:transparent; }
-    h2 { margin:0 0 18px; font-size:20px; letter-spacing:-.01em; }
-    p { line-height: 1.65; }
-    .muted { color:var(--muted); font-size:14px; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; }
-    label { display:grid; gap:7px; color:#674255; font-size:13px; font-weight:700; }
-    input, select, button { font: inherit; }
-    input, select { width:100%; border:1px solid #e8bfd1; border-radius:12px; padding:11px 13px; background:#fffafd; color:var(--text); outline:none; }
-    input[type="time"] { min-width:0; max-width:100%; }
-    input:focus, select:focus { border-color:#ed5b99; box-shadow:0 0 0 3px #ed4d9126; background:#fff; }
-    input[type=file] { padding:18px; border:1px dashed #ed6ca4; background:#fff1f7; }
-    input[type=file]::file-selector-button { border:0; border-radius:9px; padding:9px 13px; margin-right:12px; background:#f9cfe1; color:#98315f; font-weight:700; }
-    button { border:1px solid #edc7d8; border-radius:12px; padding:11px 16px; cursor:pointer; background:#fff6fa; color:#704056; font-weight:700; transition:.2s ease; }
-    button:hover { transform:translateY(-1px); background:#ffecf4; border-color:#e886b0; box-shadow:0 7px 18px #c94c7d16; }
-    button.primary, .read-column-button { background:linear-gradient(100deg,#f25d9c,#d94081); color:white; border:0; padding:13px 21px; box-shadow:0 10px 28px #dc4b8738; }
-    button.danger { color:#bd3e73; background:#fff0f6; }
-    .read-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 14px; }
-    .toolbar .count { margin-left:auto; color:#c53c76; font-size:14px; font-weight:700; }
+    body { margin:0; min-height:100vh; background:#fbfbfc; color:var(--ink); -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+    body::before, body::after { content:""; position:fixed; border-radius:50%; filter:blur(70px); pointer-events:none; z-index:0; }
+    body::before { width:520px; height:520px; right:-180px; top:-180px; background:#e9e9ee; opacity:.85; }
+    body::after { width:460px; height:460px; left:-160px; bottom:-200px; background:#f0f0f3; opacity:.9; }
+    main { position:relative; z-index:1; width:min(880px, calc(100% - 32px)); margin:28px auto 56px; }
+    header, section { background:#ffffffb8; border:1px solid var(--line); border-radius:28px; padding:24px; margin-bottom:14px; box-shadow:0 20px 50px #00000008, inset 0 1px #fff; backdrop-filter:blur(22px) saturate(1.5); -webkit-backdrop-filter:blur(22px) saturate(1.5); }
+    header { padding:26px 24px; }
+    h1 { margin:0; font-size:30px; font-weight:750; letter-spacing:-.04em; line-height:1.1; }
+    h2 { margin:0 0 16px; font-size:15px; font-weight:650; letter-spacing:-.01em; }
+    p { line-height:1.6; }
+    .muted { color:var(--muted); font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px 16px; }
+    label { display:grid; gap:6px; color:#636366; font-size:12px; font-weight:600; }
+    input, select, button { font:inherit; }
+    input, select { width:100%; border:1px solid #e4e4e7; border-radius:16px; padding:11px 13px; background:#fff; color:var(--ink); outline:none; transition:border-color .2s, box-shadow .2s; }
+    input:focus, select:focus { border-color:#111113; box-shadow:0 0 0 3px #11111314; }
+    input[type=file] { padding:16px; border:1px dashed #d4d4d8; background:#fafafa; border-radius:20px; }
+    input[type=file]::file-selector-button { border:0; border-radius:999px; padding:8px 13px; margin-right:10px; background:#111113; color:#fff; font-weight:600; cursor:pointer; }
+    button { border:1px solid #e4e4e7; border-radius:999px; padding:10px 16px; cursor:pointer; background:#fff; color:var(--ink); font-weight:600; font-size:14px; transition:transform .18s ease, background .18s, border-color .18s; }
+    button:hover { transform:translateY(-1px); background:#f5f5f6; }
+    button:active { transform:translateY(0) scale(.98); }
+    button.primary, .read-column-button { background:#111113; color:#fff; border-color:#111113; padding:12px 20px; }
+    button.primary:hover, .read-column-button:hover { background:#2c2c2e; }
+    button.danger { color:#8e8e93; }
+    .read-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+    .toolbar .count { margin-left:auto; color:var(--ink); font-size:13px; font-weight:650; }
     .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-    table { width: 100%; min-width:650px; border-collapse: collapse; }
-    th, td { border-bottom:1px solid #f0d8e2; padding:9px 7px; text-align:left; }
-    th { color:#9a7184; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
-    td:first-child { width: 48px; }
-    td:nth-child(2) { width: 52px; }
-    td.preview-cell { width:172px; }
-    td:last-child { width: 74px; text-align: center; }
-    .shift-crop { display:block; width:158px; height:58px; object-fit:contain; object-position:left center; border:1px solid #edc7d8; border-radius:8px; background:#fff; }
-    .no-preview { color:#a98696; font-size:12px; }
-    tr.weekend td:first-child, tr.weekend td:nth-child(2) { color:#d83f7f; }
-    .include { width:20px; height:20px; accent-color:var(--pink); }
-    .status { min-height:24px; margin-top:14px; color:#bd3a72; font-weight:700; }
-    .notice { border-left:3px solid var(--pink); padding:11px 14px; background:#fff0f6; border-radius:8px; color:#70485b; }
-    .image-status { min-height:24px; margin-top:14px; font-weight:700; color:#bd3a72; }
-    footer { color:#957083; text-align:center; font-size:13px; }
+    table { width:100%; min-width:620px; border-collapse:collapse; }
+    th, td { border-bottom:1px solid #f0f0f2; padding:9px 7px; text-align:left; }
+    th { color:#aeaeb2; font-size:11px; font-weight:600; letter-spacing:.06em; }
+    td:first-child { width:48px; } td:nth-child(2) { width:52px; } td.preview-cell { width:172px; } td:last-child { width:74px; text-align:center; }
+    .shift-crop { display:block; width:158px; height:58px; object-fit:contain; object-position:left center; border:1px solid #eeeeF0; border-radius:12px; background:#fff; }
+    .no-preview { color:#c7c7cc; font-size:12px; }
+    tr.weekend td:first-child, tr.weekend td:nth-child(2) { font-weight:700; }
+    .include { width:20px; height:20px; accent-color:#111113; }
+    .status, .image-status { min-height:22px; margin-top:12px; color:var(--ink); font-size:13px; font-weight:600; }
+    tr.low-confidence { background:#fff7d1; }
+    tr.low-confidence select { border-color:#d99a06; background:#fffbe8; box-shadow:0 0 0 2px #d99a0622; }
+    .confidence-badge { display:inline-block; margin-top:5px; padding:2px 7px; border-radius:999px; background:#ffe58a; color:#7a5200; font-size:11px; font-weight:800; line-height:1.4; white-space:nowrap; }
     @media (max-width:620px) {
-      main { width:min(100% - 18px,960px); margin-top:10px; }
-      header, section { padding:18px; border-radius:18px; }
-      header { padding:34px 22px; }
-      .grid { grid-template-columns:minmax(0,1fr); width:100%; max-width:100%; overflow:hidden; }
-      .grid > label { display:block; min-width:0; max-width:100%; width:100%; overflow:hidden; }
-      .grid > label > input, .grid > label > select { display:block; box-sizing:border-box; min-width:0; max-width:none; width:100%; margin-top:7px; }
-      .grid input[type="time"] { -webkit-appearance:none; appearance:none; width:-webkit-fill-available; inline-size:100%; min-inline-size:0; max-inline-size:100%; }
-      .grid input[type="time"]::-webkit-date-and-time-value { display:block; min-width:0; width:100%; margin:0; text-align:left; }
-      .toolbar .count { width:100%; margin:5px 0 0; }
-      .read-actions { gap:8px; }
-      .read-column-button { padding:12px 8px; font-size:14px; }
-      .table-wrap { width:100%; overflow-x:hidden; }
+      main { width:calc(100% - 20px); margin-top:12px; }
+      header, section { padding:18px; border-radius:24px; }
+      .grid { grid-template-columns:minmax(0,1fr); }
+      .toolbar .count { width:100%; margin:4px 0 0; }
+      .table-wrap { overflow-x:hidden; }
       table { width:100%; min-width:0; table-layout:fixed; }
-      th, td { padding:6px 3px; }
-      th { font-size:10px; letter-spacing:0; }
-      th:nth-child(1), td:nth-child(1) { width:28px; }
-      th:nth-child(2), td:nth-child(2) { width:27px; }
-      th:nth-child(3), td:nth-child(3) { width:78px; }
-      th:nth-child(5), td:nth-child(5) { width:38px; }
-      td.preview-cell { width:auto; }
-      td:nth-child(3) select { min-width:0; padding:8px 3px; border-radius:8px; font-size:13px; }
-      .shift-crop { width:100%; height:auto; min-height:34px; object-fit:contain; }
-      .include { width:18px; height:18px; }
+      th, td { padding:6px 3px; } th { font-size:10px; }
+      th:nth-child(1), td:nth-child(1) { width:28px; } th:nth-child(2), td:nth-child(2) { width:27px; }
+      th:nth-child(3), td:nth-child(3) { width:78px; } th:nth-child(5), td:nth-child(5) { width:38px; }
+      td.preview-cell { width:auto; } td:nth-child(3) select { padding:8px 3px; border-radius:10px; font-size:13px; }
+      .shift-crop { width:100%; height:auto; min-height:34px; }
     }
   </style>
 </head>
 <body>
 <main>
   <header>
-    <div class="eyebrow">Private · On-device · Simple</div>
-    <h1><span>ナスカレ勤務</span><br>カレンダー</h1>
-    <p>勤務表を確認・修正して、iOS標準カレンダー用の <strong>.ics</strong> ファイルを書き出します。</p>
-    <p class="muted">MacとiPhoneのSafariで動作します。画像や勤務情報を外部へ送信しません。</p>
+    <h1>ナスカレ</h1>
   </header>
 
   <section>
-    <h2>1. スクリーンショットを読み取る</h2>
-    <label>勤務表の画像を2枚選択<input id="shiftImages" type="file" accept="image/*" multiple></label>
-    <p class="muted">選択順は問いません。読み取りたい列を選ぶと、画像の重複と日付から前半・後半を自動判定します。</p>
+    <h2>画像</h2>
+    <label>画像を2枚選択<input id="shiftImages" type="file" accept="image/*" multiple></label>
     <div class="read-actions">
       <button id="readFirstColumnButton" class="read-column-button" type="button">1列目を読み取る</button>
       <button id="readSecondColumnButton" class="read-column-button" type="button">2列目を読み取る</button>
@@ -104,7 +85,7 @@
   </section>
 
   <section>
-    <h2>2. 対象年月と勤務時間</h2>
+    <h2>年月・時間</h2>
     <div class="grid">
       <label>年<input id="year" type="number" min="2020" max="2100" value="2026"></label>
       <label>月<select id="month"></select></label>
@@ -113,17 +94,15 @@
       <label>夜勤 開始<input id="nightStart" type="time" value="16:30"></label>
       <label>夜勤 翌日終了<input id="nightEnd" type="time" value="09:00"></label>
     </div>
-    <p class="notice">勤務時間は画像に記載がないため仮値です。実際の時間へ変更してください。</p>
   </section>
 
   <section>
-    <h2 id="scheduleHeading">3. 2列目の勤務</h2>
-    <p class="muted">「原画像」には日付・曜日と読み取った列を切り抜いて表示します。結果と見比べ、違う場合は勤務欄を修正してください。</p>
+    <h2 id="scheduleHeading">勤務</h2>
     <div class="toolbar">
-      <button id="allButton" type="button">全種類を選択</button>
-      <button id="workButton" type="button">日勤・夜勤のみ</button>
-      <button id="noneButton" type="button">選択解除</button>
-      <button id="resetButton" class="danger" type="button">初期状態に戻す</button>
+      <button id="allButton" type="button">すべて</button>
+      <button id="workButton" type="button">日勤・夜勤</button>
+      <button id="noneButton" type="button">解除</button>
+      <button id="resetButton" class="danger" type="button">リセット</button>
       <span class="count" id="count"></span>
     </div>
     <div class="table-wrap">
@@ -135,17 +114,14 @@
   </section>
 
   <section>
-    <h2>4. カレンダーファイルを書き出す</h2>
-    <p>iPhoneでは「カレンダーで開く」を押すと、ICSの読み込み画面へ直接進みます。</p>
+    <h2>書き出し</h2>
     <div class="toolbar">
       <button id="exportButton" class="primary" type="button">カレンダーで開く</button>
       <button id="shareICSButton" type="button">ICSを共有・保存</button>
     </div>
     <div id="status" class="status" role="status"></div>
-    <p class="muted">読み込み画面で追加する予定を確認してください。うまく開けない場合は「ICSを共有・保存」を使用できます。同じ内容を複数回追加すると予定が重複する可能性があります。</p>
   </section>
 
-  <footer>画像と勤務情報は端末内だけで処理されます</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
@@ -194,6 +170,7 @@
       const row = document.createElement('tr');
       const dayOfWeek = weekday(entry.day);
       if (dayOfWeek === '土' || dayOfWeek === '日') row.className = 'weekend';
+      if (entry.lowConfidence && entry.kind !== '未設定') row.classList.add('low-confidence');
 
       const dayCell = document.createElement('td');
       dayCell.textContent = String(entry.day);
@@ -232,6 +209,13 @@
         empty.textContent = '—';
         previewCell.append(empty);
       }
+      if (entry.lowConfidence && entry.kind !== '未設定') {
+        const badge = document.createElement('span');
+        badge.className = 'confidence-badge';
+        badge.textContent = '⚠ 要確認';
+        badge.title = `判定の確信度が低めです（${Math.round((entry.confidence || 0) * 100)}%）。原画像と見比べてください。`;
+        previewCell.append(document.createElement('br'), badge);
+      }
 
       const includeCell = document.createElement('td');
       const checkbox = document.createElement('input');
@@ -266,7 +250,29 @@
     });
   }
 
+  function rgbToHsv(red, green, blue) {
+    const r = red / 255, g = green / 255, b = blue / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    return { h, s: max ? d / max : 0, v: max };
+  }
   function colorKind(red, green, blue) {
+    // v2: HSV (hue-based) classification - robust to brightness / JPEG compression.
+    // Hue is stable even when screenshots differ in brightness or are compressed.
+    const { h, s, v } = rgbToHsv(red, green, blue);
+    if (s >= 0.28 && v >= 0.35) {
+      if (h >= 12 && h < 50) return '日勤';            // orange
+      if (h >= 195 && h < 252) return '夜勤';          // blue
+      if (h >= 252 && h < 318) return '明け';          // purple / violet
+      if (h >= 318 || h < 12) return '休み';           // pink / red
+    }
+    // Fallback: original RGB rules, for very pale / desaturated cells
     if (red > 205 && green > 45 && green < 150 && blue < 85) return '日勤';
     if (red > 205 && green < 120 && blue > 65 && blue < 185) return '休み';
     if (blue > 135 && red < 100 && green < 165) return '夜勤';
@@ -398,11 +404,32 @@
     const normalized = normalizeTableRows(rows, canvas.height);
     const tableRows = normalized.rows;
     const rowPitch = normalized.rowPitch;
+    // v2: second pass - sample the centre of each cell (not just the thin
+    // coloured band). Text strokes sit at the centre, background at the edges,
+    // so centre sampling separates the 4 colours much more reliably.
     const detailedRows = tableRows.map(row => {
-      const ranking = Object.entries(row.counts).sort((a, b) => b[1] - a[1]);
+      const merged = { ...row.counts };
+      if (!row.missing) {
+        const centerY = (row.start + row.end) / 2;
+        const yA = Math.max(0, Math.floor(centerY - rowPitch * 0.30));
+        const yB = Math.min(canvas.height - 1, Math.ceil(centerY + rowPitch * 0.30));
+        for (let y = yA; y <= yB; y += 2) {
+          for (let x = xStart; x < xEnd; x += 2) {
+            const offset = (y * canvas.width + x) * 4;
+            const kind = colorKind(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
+            if (kind) merged[kind] += 2; // centre vote weighs double
+          }
+        }
+      }
+      const ranking = Object.entries(merged).sort((a, b) => b[1] - a[1]);
+      const total = Math.max(1, ranking.reduce((sum, item) => sum + item[1], 0));
+      const confidence = row.missing ? 0 : ranking[0][1] / total;
+      const margin = row.missing ? 0 : (ranking[0][1] - (ranking[1]?.[1] || 0)) / total;
       return {
         kind: row.missing ? '未設定' : ranking[0][0],
-        confidence: row.missing ? 0 : ranking[0][1] / Math.max(1, ranking.reduce((sum, item) => sum + item[1], 0)),
+        confidence,
+        margin,
+        lowConfidence: !row.missing && (confidence < 0.65 || margin < 0.25),
         dateColor: dateColor(pixels, canvas.width, row, rowPitch),
         preview: rowPreview(canvas, row, rowPitch, column),
         obscured: Boolean(row.missing),
@@ -418,11 +445,38 @@
     };
   }
 
-  function parseTSVWords(tsv, imageWidth) {
+  function parseTSVWords(tsv, imageWidth, imageHeight = 0, scale = 1) {
+    // v2: coordinates come from a 2x upscaled, cropped OCR canvas, so divide
+    // by `scale` to map back to the original image. The old fixed `top > 250`
+    // filter broke on any screenshot whose resolution differed - use a
+    // relative 4% of height instead (only skips the very top header area).
+    const minTop = imageHeight ? imageHeight * 0.04 : 0;
     return String(tsv || '').split(/\r?\n/).slice(1).map(line => {
       const fields = line.split('\t');
-      return { left: Number(fields[6]), top: Number(fields[7]), width: Number(fields[8]), height: Number(fields[9]), confidence: Number(fields[10]), text: fields.slice(11).join('\t') };
-    }).filter(word => word.text && word.left < imageWidth * 0.15 && word.top > 250 && word.width < imageWidth * 0.15);
+      return { left: Number(fields[6]) / scale, top: Number(fields[7]) / scale, width: Number(fields[8]) / scale, height: Number(fields[9]) / scale, confidence: Number(fields[10]), text: fields.slice(11).join('\t') };
+    }).filter(word => word.text && word.left < imageWidth * 0.18 && word.top > minTop && word.width < imageWidth * 0.18);
+  }
+  function makeDateOcrCanvas(image) {
+    // v2: crop to the date column (left 20%), upscale 2x and binarise.
+    // Small date digits OCR far better enlarged and black-on-white.
+    const scale = 2;
+    const cropWidth = Math.ceil(image.naturalWidth * 0.20);
+    const canvas = document.createElement('canvas');
+    canvas.width = cropWidth * scale;
+    canvas.height = image.naturalHeight * scale;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(image, 0, 0, cropWidth, image.naturalHeight, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = img.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      const value = gray > 175 ? 255 : 0;
+      data[i] = data[i + 1] = data[i + 2] = value;
+    }
+    ctx.putImageData(img, 0, 0);
+    return { canvas, scale };
   }
 
   function dayTextScore(rawText, day) {
@@ -477,12 +531,9 @@
     try {
       await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789' });
       for (let index = 0; index < images.length; index++) {
-        const ocrCanvas = document.createElement('canvas');
-        ocrCanvas.width = images[index].naturalWidth;
-        ocrCanvas.height = images[index].naturalHeight;
-        ocrCanvas.getContext('2d').drawImage(images[index], 0, 0);
+        const { canvas: ocrCanvas, scale } = makeDateOcrCanvas(images[index]);
         const result = await worker.recognize(ocrCanvas, {}, { text: false, tsv: true });
-        attachRecognizedDates(sequences[index], parseTSVWords(result.data.tsv, images[index].naturalWidth), days);
+        attachRecognizedDates(sequences[index], parseTSVWords(result.data.tsv, images[index].naturalWidth, images[index].naturalHeight, scale), days);
       }
     } finally {
       await worker.terminate();
@@ -571,19 +622,23 @@
               include: true,
               preview: row.preview,
               confidence: row.confidence,
+              margin: row.margin,
+              lowConfidence: row.lowConfidence,
               sourceIndex
             };
           }
         });
       });
       selectedColumn = column;
-      $('scheduleHeading').textContent = `3. ${column}列目の勤務`;
+      $('scheduleHeading').textContent = `勤務（${column}列目）`;
       render();
       const placementsByDate = selected.placements.map((placement, index) => ({ ...placement, file: files[index] })).sort((a, b) => a.start - b.start);
       const ranges = placementsByDate.map(item => `「${item.file.name}」=${item.start}〜${item.start + item.sequence.rows.length - 1}日（日付OCR ${item.sequence.recognizedDates}行）`).join('、');
       const warning = selected.coverage === days ? '' : ` 未設定が${days - selected.coverage}日あります。`;
       const conflict = selected.conflicts ? ` 重複部分で${selected.conflicts}件の不一致があります。原画像と見比べて修正してください。` : '';
-      $('imageStatus').textContent = `${column}列目と日付を直接読み取りました。${ranges}、重複${selected.overlap}日。${warning}${conflict}`;
+      const lowCount = entries.filter(e => e.lowConfidence && e.kind !== '未設定').length;
+      const lowWarning = lowCount ? ` 黄色の「要確認」が${lowCount}件あります。原画像と見比べてください。` : '';
+      $('imageStatus').textContent = `${column}列目と日付を直接読み取りました。${ranges}、重複${selected.overlap}日。${warning}${conflict}${lowWarning}`;
     } catch (error) {
       console.error(error);
       $('imageStatus').textContent = error?.message === 'Load failed' || error?.message === 'Load Failed'
@@ -742,7 +797,7 @@
     $('dayStart').value = '08:30'; $('dayEnd').value = '17:30';
     $('nightStart').value = '16:30'; $('nightEnd').value = '09:00';
     selectedColumn = 2;
-    $('scheduleHeading').textContent = '3. 2列目の勤務';
+    $('scheduleHeading').textContent = '勤務';
     entries = Array.from({ length: numberOfDays() }, (_, index) => ({ day: index + 1, kind: '未設定', include: false }));
     render();
   });
