@@ -204,6 +204,8 @@
   let neuralNodes = [];
   let neuralOcrIndex = 0;
   let neuralOcrCount = 2;
+  let neuralStartedAt = 0;
+  const NEURAL_MIN_MS = 4500; // enjoy the show: minimum time the overlay stays up
 
   function neuralSetup() {
     const canvas = $('neuralCanvas');
@@ -270,6 +272,7 @@
     if (sourceImageURLs[0]) $('neuralScanImage').src = sourceImageURLs[0];
     else $('neuralScanImage').removeAttribute('src');
     $('neuralOverlay').hidden = false;
+    neuralStartedAt = performance.now();
     setNeuralProgress(2, 'ニューラルネットワークを初期化中…');
     neuralSetup();
     cancelAnimationFrame(neuralRAF);
@@ -879,8 +882,17 @@
       const lowCount = entries.filter(e => e.lowConfidence && e.kind !== '未設定').length;
       const lowWarning = lowCount ? `黄色の「要確認」が${lowCount}件あります。` : '';
       $('imageStatus').textContent = [warning, conflict, lowWarning].filter(Boolean).join(' ');
+      // If the real OCR finished early, spend the remaining time on extra
+      // theatrics instead of closing the overlay right away.
+      const phrases = ['シナプスを最適化中…', '特徴量を抽出中…', 'ニューロンを再構成中…', '推論を仕上げ中…'];
+      let phraseIndex = 0;
+      while (performance.now() - neuralStartedAt < NEURAL_MIN_MS) {
+        const ratio = (performance.now() - neuralStartedAt) / NEURAL_MIN_MS;
+        setNeuralProgress(97 + ratio * 2, phrases[phraseIndex++ % phrases.length]);
+        await new Promise(resolve => setTimeout(resolve, 650));
+      }
       setNeuralProgress(100, '解析完了');
-      await new Promise(resolve => setTimeout(resolve, 450));
+      await new Promise(resolve => setTimeout(resolve, 500));
     } catch (error) {
       console.error(error);
       $('imageStatus').textContent = error?.message === 'Load failed' || error?.message === 'Load Failed'
