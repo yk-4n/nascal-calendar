@@ -531,7 +531,46 @@
     sequence.rows.forEach((row, index) => { row.recognizedDay = sequence.recognizedStart ? sequence.recognizedStart + index : null; });
   }
 
-  async function recognizeDates(images, sequences, days) {
+  function detectMonthFromWords(words, sequence, imageHeight) {
+    // v5: the month label (e.g. "12月") sits in the header cell just above the
+    // first row, in the same left column the date OCR already scans.
+    // Candidates: a 1-2 digit number, below the status-bar/app-header area
+    // (>12% of height, which also excludes the clock), above the first row,
+    // and tall enough to be the large header type.
+    if (!sequence.rows.length) return null;
+    const first = sequence.rows[0];
+    const pitch = first.rowPitch || imageHeight * 0.04;
+    const upper = first.centerY - pitch * 0.55;
+    const lower = imageHeight * 0.12;
+    const candidates = words.map(word => ({
+      value: Number(String(word.text).replace(/\D/g, '')),
+      raw: String(word.text).trim(),
+      center: word.top + word.height / 2,
+      height: word.height,
+      confidence: Number(word.confidence) || 0
+    })).filter(c => c.raw.length <= 2 && c.value >= 1 && c.value <= 12 && c.center > lower && c.center < upper && c.height > pitch * 0.3);
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => (b.height + b.confidence / 10) - (a.height + a.confidence / 10));
+    sequence.detectedMonthScore = candidates[0].height + candidates[0].confidence / 10;
+    return candidates[0].value;
+  }
+
+  function applyDetectedMonth(sequences) {
+    const found = sequences.filter(seq => seq.detectedMonth);
+    if (!found.length) return null;
+    found.sort((a, b) => (b.detectedMonthScore || 0) - (a.detectedMonthScore || 0));
+    const month = found[0].detectedMonth;
+    const now = new Date();
+    const currentMonth = now.getMonth() + 1;
+    let year = now.getFullYear();
+    if (month - currentMonth > 6) year -= 1;
+    else if (currentMonth - month > 6) year += 1;
+    $('year').value = String(year);
+    monthSelect.value = String(month);
+    return month;
+  }
+
+  async function recognizeDates(images, sequences) {
     if (!window.Tesseract) throw new Error('日付OCRを読み込めませんでした。ページを再読み込みしてください。');
     const worker = await Tesseract.createWorker('eng', 1, {
       workerPath: new URL('./ocr-worker.min.js', location.href).href,
@@ -539,16 +578,22 @@
       langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
       workerBlobURL: false,
       logger: message => {
-        if (message.status === 'recognizing text') $('imageStatus').textContent = `日付をOCRしています… ${Math.round(message.progress * 100)}%`;
+        if (message.status === 'recognizing text') $('imageStatus').textContent = `読み取り中… ${Math.round(message.progress * 100)}%`;
       }
     });
     try {
       await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789' });
+      const wordsList = [];
       for (let index = 0; index < images.length; index++) {
         const { canvas: ocrCanvas, scale } = makeDateOcrCanvas(images[index]);
         const result = await worker.recognize(ocrCanvas, {}, { text: false, tsv: true });
-        attachRecognizedDates(sequences[index], parseTSVWords(result.data.tsv, images[index].naturalWidth, images[index].naturalHeight, scale), days);
+        const words = parseTSVWords(result.data.tsv, images[index].naturalWidth, images[index].naturalHeight, scale);
+        wordsList.push(words);
+        sequences[index].detectedMonth = detectMonthFromWords(words, sequences[index], images[index].naturalHeight);
       }
+      applyDetectedMonth(sequences);
+      const days = numberOfDays();
+      sequences.forEach((sequence, index) => attachRecognizedDates(sequence, wordsList[index], days));
     } finally {
       await worker.terminate();
     }
@@ -608,16 +653,15 @@
       $('imageStatus').textContent = `画像を2枚選択してください（現在${files.length}枚）。`;
       return;
     }
-    $('imageStatus').textContent = `${column}列目を解析しています…`;
+    $('imageStatus').textContent = `読み取り中…`;
     try {
       const images = await Promise.all(files.map(loadImage));
       const sequences = images.map(image => extractShiftSequence(image, column));
-      const days = numberOfDays();
       if (sequences.some(sequence => sequence.rows.length === 0)) {
         throw new Error(`勤務行を検出できない画像があります（画像1: ${sequences[0].rows.length}件、画像2: ${sequences[1].rows.length}件）。`);
       }
-      $('imageStatus').textContent = '勤務行を検出しました。続いて日付を読み取ります…';
-      await recognizeDates(images, sequences, days);
+      await recognizeDates(images, sequences);
+      const days = numberOfDays();
       const selected = placeImagesByDate(sequences, days);
       if (!selected) throw new Error('画像の日付位置を判断できませんでした。');
       entries = Array.from({ length: days }, (_, index) => ({ day: index + 1, kind: '未設定', include: false }));
@@ -646,13 +690,12 @@
       selectedColumn = column;
       $('scheduleHeading').textContent = `勤務（${column}列目）`;
       render();
-      const placementsByDate = selected.placements.map((placement, index) => ({ ...placement, file: files[index] })).sort((a, b) => a.start - b.start);
-      const ranges = placementsByDate.map(item => `「${item.file.name}」=${item.start}〜${item.start + item.sequence.rows.length - 1}日（日付OCR ${item.sequence.recognizedDates}行）`).join('、');
-      const warning = selected.coverage === days ? '' : ` 未設定が${days - selected.coverage}日あります。`;
-      const conflict = selected.conflicts ? ` 重複部分で${selected.conflicts}件の不一致があります。原画像と見比べて修正してください。` : '';
+      // v5: no success log - only warnings that need the user's attention.
+      const warning = selected.coverage === days ? '' : `未設定が${days - selected.coverage}日あります。`;
+      const conflict = selected.conflicts ? `重複部分で${selected.conflicts}件の不一致があります。原画像と見比べて修正してください。` : '';
       const lowCount = entries.filter(e => e.lowConfidence && e.kind !== '未設定').length;
-      const lowWarning = lowCount ? ` 黄色の「要確認」が${lowCount}件あります。原画像と見比べてください。` : '';
-      $('imageStatus').textContent = `${column}列目と日付を直接読み取りました。${ranges}、重複${selected.overlap}日。${warning}${conflict}${lowWarning}`;
+      const lowWarning = lowCount ? `黄色の「要確認」が${lowCount}件あります。` : '';
+      $('imageStatus').textContent = [warning, conflict, lowWarning].filter(Boolean).join(' ');
     } catch (error) {
       console.error(error);
       $('imageStatus').textContent = error?.message === 'Load failed' || error?.message === 'Load Failed'
